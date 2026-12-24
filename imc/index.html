@@ -140,6 +140,14 @@
     border-top: 1px solid var(--border);
   }
 
+  .data-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .btn-data {
+    width: 100%; padding: 8px 6px; border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); background: var(--surface); color: var(--text2);
+    font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .btn-data:hover { background: var(--bg); }
+
   .btn-new {
     width: 100%;
     padding: 10px;
@@ -416,12 +424,38 @@
 
   /* CHART */
   .chart-wrap { height: 200px; position: relative; }
+  .chart-message { height: 100%; display: flex; align-items: center; justify-content: center; }
+
+  .version-toast {
+    position: fixed; z-index: 200; left: 50%; bottom: 20px; transform: translateX(-50%);
+    width: min(680px, calc(100vw - 32px)); padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--text); color: #fff; border-radius: var(--radius);
+    box-shadow: var(--shadow-md); font-size: 13px;
+  }
+  .version-toast a { color: #fff; font-weight: 600; white-space: nowrap; }
 
   /* PRINT */
   @media print {
     .sidebar, .topbar, .topbar-actions, .btn, .tabs { display: none !important; }
     .main { overflow: visible; }
     .section-card { break-inside: avoid; }
+  }
+
+  @media (max-width: 760px) {
+    .app { display: block; height: auto; min-height: 100vh; overflow: visible; }
+    .sidebar { width: 100%; min-width: 0; border-right: 0; border-bottom: 1px solid var(--border); overflow: visible; }
+    .patients-list { max-height: 180px; }
+    .main { min-height: 60vh; overflow: visible; }
+    .topbar { padding: 14px 16px; align-items: flex-start; flex-direction: column; gap: 12px; }
+    .topbar-actions { width: 100%; flex-wrap: wrap; }
+    .content { padding: 16px; }
+    .form-grid, .form-grid.three { grid-template-columns: 1fr; }
+    .form-group.span2, .form-group.span3 { grid-column: span 1; }
+    .modal-overlay { align-items: flex-start; overflow-y: auto; }
+    .modal { max-height: none; margin: auto 0; padding: 20px; }
+    .version-toast { align-items: flex-start; flex-direction: column; }
+    .version-toast a { white-space: normal; }
   }
 
   /* SCROLLBAR */
@@ -469,6 +503,11 @@
       <button class="btn-new" onclick="openNewPatientModal()">
         <span>＋</span> Nuevo Paciente
       </button>
+      <div class="data-actions">
+        <button class="btn-data" type="button" onclick="downloadDB()">Descargar datos</button>
+        <button class="btn-data" type="button" onclick="document.getElementById('dbImportFile').click()">Importar datos</button>
+      </div>
+      <input id="dbImportFile" type="file" accept="application/json,.json" hidden onchange="importDB(event)">
     </div>
   </aside>
 
@@ -519,7 +558,7 @@
               <div class="section-title">Última evaluación</div>
               <div class="results-grid" id="resultsGrid"></div>
 
-              <div style="margin-top: 12px;">
+              <div id="imcScale" style="margin-top: 12px;">
                 <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text3); margin-bottom:4px;">
                   <span>Bajo peso</span><span>Normal</span><span>Sobrepeso</span><span>Obesidad</span>
                 </div>
@@ -576,6 +615,7 @@
             <div class="section-title">Evolución del IMC</div>
             <div class="chart-wrap" id="chartWrap">
               <canvas id="imcChart"></canvas>
+              <div class="no-history chart-message" id="chartMessage" style="display:none;"></div>
             </div>
           </div>
         </div>
@@ -583,6 +623,11 @@
       </div>
     </div>
   </main>
+</div>
+
+<div class="version-toast" id="versionNotice" role="status" aria-live="polite">
+  <span>Estás usando NutriEval versión 2.</span>
+  <a href="v1/index.html">Regresar a la versión anterior</a>
 </div>
 
 <!-- MODAL NUEVO/EDITAR PACIENTE -->
@@ -782,8 +827,104 @@ function saveDB() {
   localStorage.setItem('nutrieval_db', JSON.stringify(DB));
 }
 
+function downloadDB() {
+  const backup = {
+    format: 'NutriEval backup',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    patients: DB.patients,
+    evaluations: DB.evaluations,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `nutrieval-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importDB(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(reader.result);
+      if (!backup || !Array.isArray(backup.patients) || !Array.isArray(backup.evaluations)) {
+        throw new Error('El archivo no contiene un respaldo válido de pacientes y evaluaciones.');
+      }
+
+      const idPattern = /^[a-z0-9]+$/i;
+      const patientIds = new Set(DB.patients.map(patient => patient.id));
+      const evaluationIds = new Set(DB.evaluations.map(evaluation => evaluation.id));
+      const incomingPatientIds = new Set();
+      const incomingPatients = [];
+
+      for (const patient of backup.patients) {
+        if (!patient || typeof patient.id !== 'string' || !idPattern.test(patient.id) ||
+            typeof patient.nombre !== 'string' || !patient.nombre.trim() ||
+            (patient.sexo && !['M', 'F'].includes(patient.sexo))) {
+          throw new Error('El respaldo contiene un paciente con datos inválidos.');
+        }
+        if (!incomingPatientIds.has(patient.id)) {
+          incomingPatientIds.add(patient.id);
+          if (!patientIds.has(patient.id)) incomingPatients.push(patient);
+        }
+      }
+
+      const allPatientIds = new Set([...patientIds, ...incomingPatientIds]);
+      const incomingEvaluations = [];
+      const incomingEvaluationIds = new Set();
+      for (const evaluation of backup.evaluations) {
+        if (!evaluation || typeof evaluation.id !== 'string' || !idPattern.test(evaluation.id) ||
+            typeof evaluation.patientId !== 'string' || !idPattern.test(evaluation.patientId) ||
+            !allPatientIds.has(evaluation.patientId) ||
+            typeof evaluation.fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(evaluation.fecha) ||
+            typeof evaluation.peso !== 'number' || !Number.isFinite(evaluation.peso) ||
+            typeof evaluation.talla !== 'number' || !Number.isFinite(evaluation.talla) ||
+            typeof evaluation.imc !== 'number' || !Number.isFinite(evaluation.imc)) {
+          throw new Error('El respaldo contiene una evaluación inválida o sin paciente asociado.');
+        }
+        if (!incomingEvaluationIds.has(evaluation.id)) {
+          incomingEvaluationIds.add(evaluation.id);
+          if (!evaluationIds.has(evaluation.id)) incomingEvaluations.push(evaluation);
+        }
+      }
+
+      const mergedDB = {
+        patients: [...DB.patients, ...incomingPatients],
+        evaluations: [...DB.evaluations, ...incomingEvaluations],
+      };
+      localStorage.setItem('nutrieval_db', JSON.stringify(mergedDB));
+      DB = mergedDB;
+      alert(`Importación completada: ${incomingPatients.length} pacientes y ${incomingEvaluations.length} evaluaciones agregados. Los IDs existentes no se sobrescribieron.`);
+      window.location.reload();
+    } catch (error) {
+      alert(`No se pudo importar el archivo: ${error.message}`);
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.onerror = () => {
+    alert('No se pudo leer el archivo seleccionado.');
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
 function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function escapeHTML(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
 }
 
 // ============================================================
@@ -795,7 +936,9 @@ let editingPatientId = null;
 function calcAge(fechaNac) {
   if (!fechaNac) return null;
   const today = new Date();
-  const dob = new Date(fechaNac);
+  const [year, month, day] = fechaNac.split('-').map(Number);
+  const dob = new Date(year, month - 1, day);
+  if (!Number.isFinite(dob.getTime())) return null;
   let age = today.getFullYear() - dob.getFullYear();
   if (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) age--;
   return age;
@@ -819,21 +962,21 @@ function renderSidebar() {
   }
 
   list.innerHTML = filtered.map(p => {
+    const age = calcAge(p.fechaNac);
     const evals = DB.evaluations.filter(e => e.patientId === p.id);
     const last = evals.sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
     let badge = '';
     if (last) {
-      const cl = classifyIMC(last.imc);
+      const cl = classifyIMC(last.imc, last.edad != null ? last.edad : age);
       badge = `<span class="patient-imc-badge badge-${cl.cls}" style="background:${cl.bgHex};color:${cl.fgHex};">${last.imc.toFixed(1)}</span>`;
     }
     const active = p.id === currentPatientId ? ' active' : '';
-    const age = calcAge(p.fechaNac);
     return `
       <div class="patient-item${active}" onclick="selectPatient('${p.id}')">
-        <div class="patient-avatar" style="background:${avatarColor(p.id)}; color:white;">${getInitials(p.nombre)}</div>
+        <div class="patient-avatar" style="background:${avatarColor(p.id)}; color:white;">${escapeHTML(getInitials(p.nombre))}</div>
         <div class="patient-info">
-          <div class="patient-name">${p.nombre}</div>
-          <div class="patient-meta">${age !== null ? age + ' años · ' : ''}${p.sexo === 'M' ? 'Masculino' : p.sexo === 'F' ? 'Femenino' : ''}</div>
+        <div class="patient-name">${escapeHTML(p.nombre)}</div>
+        <div class="patient-meta">${age !== null ? age + ' años · ' : ''}${escapeHTML(p.sexo === 'M' ? 'Masculino' : p.sexo === 'F' ? 'Femenino' : '')}</div>
         </div>
         ${badge}
       </div>`;
@@ -935,7 +1078,7 @@ function calcTMB(sexo, peso, talla, edad) {
 
 // Fórmula de la Marina de EE.UU. para % grasa
 function calcPctGrasaUSNavy(sexo, talla, cintura, cuello, cadera) {
-  if (!talla || !cintura || !cuello) return null;
+  if (!['M', 'F'].includes(sexo) || !talla || !cintura || !cuello) return null;
   talla = parseFloat(talla); cintura = parseFloat(cintura);
   cuello = parseFloat(cuello); cadera = parseFloat(cadera);
   let g;
@@ -950,6 +1093,7 @@ function calcPctGrasaUSNavy(sexo, talla, cintura, cuello, cadera) {
 
 // Deurenberg % grasa por IMC
 function calcPctGrasaDeurenberg(imc, edad, sexo) {
+  if (!['M', 'F'].includes(sexo)) return null;
   const s = sexo === 'M' ? 1 : 0;
   return 1.20 * imc + 0.23 * edad - 10.8 * s - 5.4;
 }
@@ -992,7 +1136,16 @@ const CLS_COLORS = {
   obesidad3: { bgHex: '#FDE8E8', fgHex: '#9B1C1C' },
 };
 
-function classifyIMC(imc) {
+function classifyIMC(imc, age) {
+  if (age == null || age < 18) {
+    return {
+      label: age == null ? 'Edad requerida para clasificar' : 'Requiere referencia pediátrica',
+      risk: 'Sin clasificación adulta',
+      cls: 'sin-clasificar',
+      bgHex: '#DBE9F9',
+      fgHex: '#1D4E89',
+    };
+  }
   const r = IMC_RANGES.find(r => imc >= r.min && imc < r.max) || IMC_RANGES[IMC_RANGES.length - 1];
   return { ...r, ...CLS_COLORS[r.cls] };
 }
@@ -1014,15 +1167,14 @@ function calcLive() {
   if (!peso || !talla || peso < 1 || talla < 40) { preview.style.display = 'none'; return; }
 
   const imc = calcIMC(peso, talla);
-  const cl = classifyIMC(imc);
-
   const p = DB.patients.find(x => x.id === currentPatientId);
   const age = p ? calcAge(p.fechaNac) : null;
   const sexo = p ? p.sexo : null;
+  const cl = classifyIMC(imc, age);
 
   let extras = '';
 
-  if (age && sexo) {
+  if (age >= 18 && sexo) {
     const pi = calcPesoIdeal(sexo, talla);
     const tmb = calcTMB(sexo, peso, talla, age);
     extras += liveItem('Peso ideal', pi.toFixed(1), 'kg');
@@ -1039,7 +1191,7 @@ function calcLive() {
   }
 
   if (cintura && talla) {
-    const ict = calcICT(cintura, talla * 10);
+    const ict = calcICT(cintura, talla);
     extras += liveItem('ICT', ict.toFixed(2), '');
   }
 
@@ -1063,7 +1215,8 @@ function liveItem(label, val, unit, status, bgHex, fgHex) {
 //  EVALUATION CRUD
 // ============================================================
 function openNewEvalModal() {
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   document.getElementById('eFecha').value = today;
   ['ePeso','eTalla','eCintura','eCadera','eCuello','eBrazo','eMuslo','ePantorrilla',
    'eTrici','eBici','eSubesc','eSuprail','eAbdom','eMusloP','eGlucosa','ePresion','eNotas'].forEach(id => {
@@ -1079,7 +1232,11 @@ function saveEvaluation() {
   const talla = parseFloat(document.getElementById('eTalla').value);
   const fecha = document.getElementById('eFecha').value;
 
-  if (!peso || !talla || !fecha) { alert('Peso, talla y fecha son obligatorios.'); return; }
+  if (!Number.isFinite(peso) || !Number.isFinite(talla) || !fecha ||
+      peso < 1 || peso > 300 || talla < 40 || talla > 250) {
+    alert('Ingresa una fecha y valores válidos: peso de 1 a 300 kg y talla de 40 a 250 cm.');
+    return;
+  }
 
   const p = DB.patients.find(x => x.id === currentPatientId);
   const age = calcAge(p.fechaNac);
@@ -1090,11 +1247,11 @@ function saveEvaluation() {
   const cadera = document.getElementById('eCadera').value;
   const cuello = document.getElementById('eCuello').value;
 
-  const pctGrasaNav = calcPctGrasaUSNavy(sexo, talla, cintura, cuello, cadera);
-  const pctGrasaDeur = age ? calcPctGrasaDeurenberg(imc, age, sexo) : null;
+  const pctGrasaNav = age >= 18 ? calcPctGrasaUSNavy(sexo, talla, cintura, cuello, cadera) : null;
+  const pctGrasaDeur = age >= 18 ? calcPctGrasaDeurenberg(imc, age, sexo) : null;
 
   let tmb = null, get = null, piLorentz = null;
-  if (age && sexo) {
+  if (age >= 18 && sexo) {
     tmb = calcTMB(sexo, peso, talla, age);
     get = tmb * parseFloat(document.getElementById('eActividad').value);
     piLorentz = calcPesoIdeal(sexo, talla);
@@ -1114,7 +1271,7 @@ function saveEvaluation() {
 
   // % grasa Durnin-Womersley (4 pliegues)
   let pctGrasaDW = null;
-  if (sumPliegues4 > 0 && age && sexo) {
+  if (sumPliegues4 > 0 && age >= 18 && sexo) {
     const logSum = Math.log10(sumPliegues4);
     let D;
     if (sexo === 'M') {
@@ -1135,6 +1292,7 @@ function saveEvaluation() {
     id: genId(),
     patientId: currentPatientId,
     fecha,
+    edad: age,
     peso, talla, imc,
     cintura: cintura || null,
     cadera: cadera || null,
@@ -1144,7 +1302,7 @@ function saveEvaluation() {
     pantorrilla: document.getElementById('ePantorrilla').value || null,
     pliegues,
     icc: calcICC(cintura, cadera),
-    ict: calcICT(cintura, talla * 10),
+    ict: calcICT(cintura, talla),
     pctGrasaNav,
     pctGrasaDeur,
     pctGrasaDW,
@@ -1206,7 +1364,7 @@ function renderPatientView(id) {
   ].filter(Boolean).map(x => `
     <div class="info-item">
       <span class="lbl">${x.lbl}</span>
-      <span class="val">${x.val}</span>
+      <span class="val">${escapeHTML(x.val)}</span>
     </div>`).join('');
 
   // Evaluaciones
@@ -1228,16 +1386,17 @@ function renderPatientView(id) {
     tbody.innerHTML = `<tr><td colspan="7" class="no-history">Sin evaluaciones registradas</td></tr>`;
   } else {
     tbody.innerHTML = evals.map(e => {
-      const cl = classifyIMC(e.imc);
-      const grasaDisp = e.pctGrasaDW || e.pctGrasaNav || e.pctGrasaDeur;
+      const evaluationAge = e.edad != null ? e.edad : age;
+      const cl = classifyIMC(e.imc, evaluationAge);
+      const grasaDisp = evaluationAge >= 18 ? e.pctGrasaDW || e.pctGrasaNav || e.pctGrasaDeur : null;
       return `<tr>
-        <td>${e.fecha}</td>
-        <td>${e.peso}</td>
-        <td>${e.talla}</td>
+        <td>${escapeHTML(e.fecha)}</td>
+        <td>${escapeHTML(e.peso)}</td>
+        <td>${escapeHTML(e.talla)}</td>
         <td style="font-weight:600;">${e.imc.toFixed(1)}</td>
         <td><span class="badge" style="background:${cl.bgHex};color:${cl.fgHex};">${cl.label}</span></td>
         <td>${grasaDisp ? grasaDisp.toFixed(1) + '%' : '—'}</td>
-        <td><button class="btn btn-danger" style="padding:4px 10px; font-size:12px;" onclick="deleteEval('${e.id}')">Eliminar</button></td>
+        <td><button class="btn btn-danger" style="padding:4px 10px; font-size:12px;" onclick="deleteEval('${escapeHTML(e.id)}')">Eliminar</button></td>
       </tr>`;
     }).join('');
   }
@@ -1247,17 +1406,18 @@ function renderPatientView(id) {
 }
 
 function renderResults(ev, p) {
-  const cl = classifyIMC(ev.imc);
-  const age = calcAge(p.fechaNac);
-  const grasaDisp = ev.pctGrasaDW || ev.pctGrasaNav || ev.pctGrasaDeur;
+  const age = ev.edad != null ? ev.edad : calcAge(p.fechaNac);
+  const isAdult = age !== null && age >= 18;
+  const cl = classifyIMC(ev.imc, age);
+  const grasaDisp = isAdult ? ev.pctGrasaDW || ev.pctGrasaNav || ev.pctGrasaDeur : null;
 
   const metrics = [
     { label: 'IMC', value: ev.imc.toFixed(1), unit: 'kg/m²', status: cl.label, bgHex: cl.bgHex, fgHex: cl.fgHex },
     { label: 'Peso', value: ev.peso, unit: 'kg' },
     { label: 'Talla', value: ev.talla, unit: 'cm' },
-    ev.pesoIdeal ? { label: 'Peso ideal', value: ev.pesoIdeal.toFixed(1), unit: 'kg' } : null,
-    ev.tmb ? { label: 'TMB', value: Math.round(ev.tmb), unit: 'kcal/día' } : null,
-    ev.get ? { label: 'GET', value: Math.round(ev.get), unit: 'kcal/día' } : null,
+    isAdult && ev.pesoIdeal ? { label: 'Peso ideal', value: ev.pesoIdeal.toFixed(1), unit: 'kg' } : null,
+    isAdult && ev.tmb ? { label: 'TMB', value: Math.round(ev.tmb), unit: 'kcal/día' } : null,
+    isAdult && ev.get ? { label: 'GET', value: Math.round(ev.get), unit: 'kcal/día' } : null,
     grasaDisp ? { label: '% Grasa corporal', value: grasaDisp.toFixed(1), unit: '%' } : null,
     ev.icc ? { label: 'Índice C/C', value: ev.icc.toFixed(2), unit: '' } : null,
     ev.ict ? { label: 'Índice C/T', value: ev.ict.toFixed(2), unit: '' } : null,
@@ -1272,21 +1432,29 @@ function renderResults(ev, p) {
     </div>`).join('');
 
   // IMC bar pointer
+  document.getElementById('imcScale').style.display = isAdult ? '' : 'none';
   document.getElementById('imcPointer').style.left = imcBarPercent(ev.imc) + '%';
 
   // Classification table
   const tbody = document.querySelector('#classTable tbody');
-  tbody.innerHTML = IMC_RANGES.map(r => {
-    const isCurrent = ev.imc >= r.min && ev.imc < r.max;
-    const cols = CLS_COLORS[r.cls];
-    return `<tr class="${isCurrent ? 'current-row' : ''}">
-      <td>${r.min} – ${r.max === 999 ? '≥40' : r.max}</td>
-      <td>
-        ${isCurrent ? `<span class="badge" style="background:${cols.bgHex};color:${cols.fgHex};">${r.label}</span>` : r.label}
-      </td>
-      <td>${r.risk}</td>
-    </tr>`;
-  }).join('');
+  if (!isAdult) {
+    const note = age === null
+      ? 'Registra la fecha de nacimiento para determinar qué referencia de IMC corresponde.'
+      : 'Para menores de 18 años se requiere una referencia pediátrica por edad y sexo; no se aplican rangos adultos.';
+    tbody.innerHTML = `<tr><td colspan="3" class="no-history">${note}</td></tr>`;
+  } else {
+    tbody.innerHTML = IMC_RANGES.map(r => {
+      const isCurrent = ev.imc >= r.min && ev.imc < r.max;
+      const cols = CLS_COLORS[r.cls];
+      return `<tr class="${isCurrent ? 'current-row' : ''}">
+        <td>${r.min} – ${r.max === 999 ? '≥40' : r.max}</td>
+        <td>
+          ${isCurrent ? `<span class="badge" style="background:${cols.bgHex};color:${cols.fgHex};">${r.label}</span>` : r.label}
+        </td>
+        <td>${r.risk}</td>
+      </tr>`;
+    }).join('');
+  }
 
   // Recommendations
   const recBox = document.getElementById('recommendationBox');
@@ -1294,7 +1462,12 @@ function renderResults(ev, p) {
   let recBg = 'var(--accent-light)';
   let recColor = 'var(--accent-dark)';
 
-  if (ev.imc < 18.5) {
+  if (!isAdult) {
+    recBg = 'var(--info-light)'; recColor = 'var(--info)';
+    rec = age === null
+      ? 'No se muestran recomendaciones basadas en el IMC hasta registrar la fecha de nacimiento.'
+      : 'No se muestran recomendaciones basadas en rangos adultos. Se requiere una valoración con referencia pediátrica.';
+  } else if (ev.imc < 18.5) {
     recBg = 'var(--info-light)'; recColor = 'var(--info)';
     rec = '⚠️ El paciente presenta bajo peso. Se recomienda evaluación de ingesta alimentaria, posibles causas subyacentes y plan de alimentación hipercalórico supervisado.';
   } else if (ev.imc < 25) {
@@ -1310,7 +1483,7 @@ function renderResults(ev, p) {
     rec = '🚨 Obesidad grado II/III. Se recomienda evaluación médica completa, intervención nutricional intensiva y posiblemente valoración multidisciplinaria.';
   }
 
-  if (ev.icc) {
+  if (isAdult && ev.icc) {
     const riesgoICC = (p.sexo === 'M' && ev.icc > 1.0) || (p.sexo === 'F' && ev.icc > 0.85);
     if (riesgoICC) rec += `<br><br>⚠️ <strong>ICC elevado</strong> (${ev.icc.toFixed(2)}): indica distribución de grasa abdominal con mayor riesgo cardiovascular.`;
   }
@@ -1326,19 +1499,25 @@ function renderChart(evals) {
   const labels = sorted.map(e => e.fecha);
   const data = sorted.map(e => parseFloat(e.imc.toFixed(1)));
 
-  const ctx = document.getElementById('imcChart').getContext('2d');
-  if (imcChartInstance) imcChartInstance.destroy();
+  const canvas = document.getElementById('imcChart');
+  const message = document.getElementById('chartMessage');
+  if (imcChartInstance) {
+    imcChartInstance.destroy();
+    imcChartInstance = null;
+  }
 
-  if (data.length === 0) {
-    document.getElementById('chartWrap').innerHTML = '<div class="no-history">Sin datos para graficar</div>';
+  if (data.length < 2) {
+    canvas.style.display = 'none';
+    message.textContent = data.length === 0
+      ? 'Sin datos para graficar'
+      : 'Agrega más evaluaciones para ver la evolución';
+    message.style.display = 'flex';
     return;
   }
 
-  if (data.length === 1) {
-    document.getElementById('chartWrap').innerHTML = '<div class="no-history">Agrega más evaluaciones para ver la evolución</div>';
-    return;
-  }
-
+  message.style.display = 'none';
+  canvas.style.display = 'block';
+  const ctx = canvas.getContext('2d');
   imcChartInstance = new Chart(ctx, {
     type: 'line',
     data: {
@@ -1405,6 +1584,11 @@ document.querySelectorAll('.modal-overlay').forEach(el => {
 // ============================================================
 //  INIT
 // ============================================================
+window.setTimeout(() => {
+  const notice = document.getElementById('versionNotice');
+  if (notice) notice.remove();
+}, 7000);
+
 loadDB();
 renderSidebar();
 
