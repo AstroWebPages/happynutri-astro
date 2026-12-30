@@ -11,9 +11,6 @@
     <link href="https://astrowebpages.github.io/astroweb/assets/img/hapinutrilogo.png" rel="icon">
 
     <!-- Google Web Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Roboto:wght@500;700&display=swap" rel="stylesheet">
 
     <!-- Icon Font Stylesheet -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
@@ -29,9 +26,18 @@
 
     <!-- Template Stylesheet -->
     <link href="css/style.css" rel="stylesheet">
+    <style>
+      .critical-skeleton{position:fixed;inset:0;z-index:9998;display:grid;place-items:start center;padding:112px 18px 20px;background:#f8faf7}
+      .critical-skeleton:before{content:"";width:min(720px,100%);height:180px;border-radius:22px;background:linear-gradient(90deg,#edf1ea 25%,#f7faf4 50%,#edf1ea 75%);background-size:200% 100%;animation:happyCriticalShimmer 1.25s linear infinite}
+      body.is-loaded .critical-skeleton{display:none}
+      @keyframes happyCriticalShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+      @media(prefers-reduced-motion:reduce){.critical-skeleton:before{animation:none!important}}
+    </style>
 </head>
 
 <body id="top">
+    <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+    <div class="critical-skeleton" aria-hidden="true"></div>
     <!-- Spinner Start -->
     <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
         <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
@@ -42,7 +48,8 @@
 
 
     <!-- Navbar Start -->
-<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm py-3 px-4">
+    <header>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm py-3 px-4" aria-label="Navegación principal">
   <div class="container-fluid">
     <!-- Logo -->
 <a href="#top" class="navbar-brand d-flex align-items-center">
@@ -65,13 +72,19 @@
         <li class="nav-item">
           <a href="/lectura/" class="nav-link">Sección de Lectura</a>
         </li>
+        <li class="nav-item">
+          <a href="restaurante/" class="nav-link">Restaurante</a>
+        </li>
       </ul>
       <!-- Call to Action Button -->
       <a href="#agendar" class="btn btn-primary ms-lg-3">Reservar</a>
     </div>
   </div>
 </nav>
+</header>
 <!-- Navbar End -->
+
+<main id="main-content">
 
 <style>
   .navbar-brand span {
@@ -143,7 +156,7 @@
                                 <h1 class="display-3 text-white animated slideInDown mb-4">Atención Nutricional Personalizada</h1>
                                 <p class="fs-5 fw-medium text-white mb-4 pb-2">Recibe asesoría profesional para mejorar tu alimentación, alcanzar tus objetivos de salud y mantener un estilo de vida equilibrado. Planes personalizados según tus necesidades.</p>
                                 <a href="#servicios" class="btn btn-primary py-md-3 px-md-5 me-3 animated slideInLeft">Ver servicios</a>
-                                <a href="https://wa.me/50377793022?text=Quiero%20una%20consulta%20gratis" target="_blank" rel="noopener noreferrer" class="btn btn-secondary py-md-3 px-md-5 animated slideInRight">Consulta Gratis</a>
+                                <a href="https://wa.me/50376894364?text=Quiero%20una%20consulta%20gratis" target="_blank" rel="noopener noreferrer" class="btn btn-secondary py-md-3 px-md-5 animated slideInRight">Consulta Gratis</a>
                             </div>
                         </div>
                     </div>
@@ -159,7 +172,7 @@
                                 <h2 class="display-3 text-white animated slideInDown mb-4">Charlas Nutricionales</h2>
                                 <p class="fs-5 fw-medium text-white mb-4 pb-2">Conoce nuestras charlas y solicita información para encontrar el servicio nutricional adecuado para ti.</p>
                                 <a href="#servicios" class="btn btn-primary py-md-3 px-md-5 me-3 animated slideInLeft">Ver servicios</a>
-                                <a href="https://wa.me/50377793022?text=Quiero%20informaci%C3%B3n%20sobre%20sus%20servicios" target="_blank" rel="noopener noreferrer" class="btn btn-secondary py-md-3 px-md-5 animated slideInRight">Consultar por WhatsApp</a>
+                                <a href="https://wa.me/50376894364?text=Quiero%20informaci%C3%B3n%20sobre%20sus%20servicios" target="_blank" rel="noopener noreferrer" class="btn btn-secondary py-md-3 px-md-5 animated slideInRight">Consultar por WhatsApp</a>
                             </div>
                         </div>
                     </div>
@@ -180,7 +193,7 @@
                     </div>
                     <div class="d-flex align-items-center justify-content-between bg-light p-4">
                         <h5 class="text-truncate me-3 mb-0">Asesoría Nutricional</h5>
-                        <a class="btn btn-square btn-outline-primary border-2 border-white flex-shrink-0" href="https://wa.me/50377793022?text=Quiero%20agendar%20una%20asesor%C3%ADa" target="_blank" rel="noopener noreferrer" aria-label="Agendar asesoría nutricional por WhatsApp"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                        <a class="btn btn-square btn-outline-primary border-2 border-white flex-shrink-0" href="https://wa.me/50376894364?text=Quiero%20agendar%20una%20asesor%C3%ADa" target="_blank" rel="noopener noreferrer" aria-label="Agendar asesoría nutricional por WhatsApp"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     </div>
                 </div>
                 <div class="col-lg-4 col-md-6 service-item-top wow fadeInUp" data-wow-delay="0.3s">
@@ -189,7 +202,7 @@
                     </div>
                     <div class="d-flex align-items-center justify-content-between bg-light p-4">
                         <h5 class="text-truncate me-3 mb-0">Consultoría Nutricional</h5>
-                        <a class="btn btn-square btn-outline-primary border-2 border-white flex-shrink-0" href="https://wa.me/50377793022?text=Quiero%20agendar%20una%20consultor%C3%ADa" target="_blank" rel="noopener noreferrer" aria-label="Agendar consultoría nutricional por WhatsApp"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                        <a class="btn btn-square btn-outline-primary border-2 border-white flex-shrink-0" href="https://wa.me/50376894364?text=Quiero%20agendar%20una%20consultor%C3%ADa" target="_blank" rel="noopener noreferrer" aria-label="Agendar consultoría nutricional por WhatsApp"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     </div>
                 </div>
                 <div class="col-lg-4 col-md-6 service-item-top wow fadeInUp" data-wow-delay="0.5s">
@@ -198,7 +211,7 @@
                     </div>
                     <div class="d-flex align-items-center justify-content-between bg-light p-4">
                         <h5 class="text-truncate me-3 mb-0">Charlas Nutricionales</h5>
-                        <a class="btn btn-square btn-outline-primary border-2 border-white flex-shrink-0" href="https://wa.me/50377793022?text=Quiero%20agendar%20una%20charla" target="_blank" rel="noopener noreferrer" aria-label="Agendar charla nutricional por WhatsApp"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                        <a class="btn btn-square btn-outline-primary border-2 border-white flex-shrink-0" href="https://wa.me/50376894364?text=Quiero%20agendar%20una%20charla" target="_blank" rel="noopener noreferrer" aria-label="Agendar charla nutricional por WhatsApp"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     </div>
                 </div>
             </div>
@@ -246,13 +259,13 @@
                     <p class="fw-medium text-primary"><i class="fa fa-check text-success me-3"></i>Atención Personalizada</p>
                     <p class="fw-medium text-primary"><i class="fa fa-check text-success me-3"></i>Experiencia</p>
                     <p class="fw-medium text-primary"><i class="fa fa-check text-success me-3"></i>Eficiencia</p>
-                    <a href="tel:+50377793022" class="bg-primary d-flex align-items-center p-4 mt-5 text-decoration-none">
+                    <a href="tel:+50376894364" class="bg-primary d-flex align-items-center p-4 mt-5 text-decoration-none">
                     <div class="d-flex flex-shrink-0 align-items-center justify-content-center bg-white" style="width: 60px; height: 60px;">
                         <i class="fa fa-phone-alt fa-2x text-primary"></i>
                     </div>
                     <div class="ms-3">
                         <p class="fs-5 fw-medium mb-2 text-white mb-0">¡ Reserva tu cita !</p>
-                        <h3 class="m-0 text-secondary text-white" >+503 7779-3022</h3>
+                        <h3 class="m-0 text-secondary text-white" >+503 7689-4364</h3>
                     </div>
                     </a>
 
@@ -593,16 +606,18 @@
     <!-- Testimonial End -->
 
 
+    </main>
+
     <!-- Footer Start -->
-    <div class="container-fluid bg-dark text-light footer pt-5 mt-5 wow fadeIn" data-wow-delay="0.1s">
+    <footer class="container-fluid bg-dark text-light footer pt-5 mt-5 wow fadeIn" data-wow-delay="0.1s">
         <div class="container py-5">
             <div class="row g-5">
                 <div class="col-lg-3 col-md-6">
                     <h4 class="text-light mb-4">Contacto</h4>
-                    <p class="mb-2"><i class="fa fa-phone-alt me-3"></i><a class="text-light" href="tel:+50377793022">+503 7779-3022</a></p>
+                    <p class="mb-2"><i class="fa fa-phone-alt me-3"></i><a class="text-light" href="tel:+50376894364">+503 7689-4364</a></p>
                     <p class="mb-2"><i class="fa fa-envelope me-3"></i><a class="text-light" href="mailto:happynutri@gmail.com">happynutri@gmail.com</a></p>
                     <div class="d-flex pt-2">
-                        <a class="btn btn-outline-light" href="https://wa.me/50377793022" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
+                        <a class="btn btn-outline-light" href="https://wa.me/50376894364" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
                     </div>
                 </div>
                 <div class="col-lg-3 col-md-6">
@@ -635,8 +650,15 @@
                         <!--/*** This template is free as long as you keep the footer author’s credit link/attribution link/backlink. If you'd like to use the template without the footer author’s credit link/attribution link/backlink, you can purchase the Credit Removal License from "https://htmlcodex.com/credit-removal". Thank you for your support. ***/-->
                         Designed By <a class="border-bottom" href="https://astrowebpages.github.io/astroweb">ᗩᔕ༒尺۝</a>
                     </div>
+                    <div class="col-12 mt-3">
+                        <div class="legal-footer-links justify-content-center justify-content-md-end">
+                            <a href="legal/terminos/">Términos y Condiciones</a>
+                            <a href="legal/privacidad/">Política de Privacidad</a>
+                            <a href="#manage-cookies" class="js-manage-storage">Gestionar cookies / almacenamiento</a>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </footer>
         </div>
     </div>
     <!-- Footer End -->
@@ -660,6 +682,8 @@
 
     <!-- Template Javascript -->
     <script src="js/main.js"></script>
+    <script src="js/privacy-storage.js" defer></script>
+    <script src="js/a11y.js" defer></script>
 </body>
 
 </html>

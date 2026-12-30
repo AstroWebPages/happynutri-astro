@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurante | Happy Nutri</title>
+  <meta name="description" content="Catálogo de pupusas salvadoreñas de Happy Nutri.">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+  <link href="../css/bootstrap.min.css" rel="stylesheet">
+  <link href="../css/style.css" rel="stylesheet">
+  <link href="restaurante.css" rel="stylesheet">
+  <style>
+    .critical-skeleton{position:fixed;inset:0;z-index:9998;display:grid;place-items:start center;padding:112px 18px 20px;background:#f8faf7}
+    .critical-skeleton:before{content:"";width:min(720px,100%);height:180px;border-radius:22px;background:linear-gradient(90deg,#edf1ea 25%,#f7faf4 50%,#edf1ea 75%);background-size:200% 100%;animation:happyCriticalShimmer 1.25s linear infinite}
+    body.is-loaded .critical-skeleton{display:none}
+    @keyframes happyCriticalShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+    @media(prefers-reduced-motion:reduce){.critical-skeleton:before{animation:none!important}}
+  </style>
+</head>
+<body id="top" class="restaurante-page">
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+  <div class="critical-skeleton" aria-hidden="true"></div>
+  <header>
+  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm py-3 px-4 restaurante-navbar" aria-label="Navegación principal">
+    <div class="container-fluid">
+      <a href="../" class="navbar-brand d-flex align-items-center">
+        <img src="https://astrowebpages.github.io/astroweb/assets/img/hapinutrilogo.png" alt="Happy Nutri" width="40" height="40" class="me-2" loading="eager" decoding="async">
+        <span class="fw-bold text-primary fs-4">Happy Nutri</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#restauranteNavbar" aria-controls="restauranteNavbar" aria-expanded="false" aria-label="Abrir menú de navegación">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="restauranteNavbar">
+        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a href="../" class="nav-link">Inicio</a></li>
+          <li class="nav-item"><a href="../lectura/" class="nav-link">Sección de Lectura</a></li>
+          <li class="nav-item"><a href="./" class="nav-link active" aria-current="page">Restaurante</a></li>
+        </ul>
+        <a href="../#agendar" class="btn btn-primary ms-lg-3">Reservar</a>
+      </div>
+    </div>
+  </nav>
+  </header>
+
+  <main id="main-content">
+    <section class="restaurante-hero">
+      <div class="container">
+        <p class="text-uppercase fw-bold text-primary mb-2">Pupusería a domicilio</p>
+        <h1>Catálogo de Pupusas</h1>
+        <p class="text-muted mb-0">Elige tu masa, cantidad y prepara tu pedido para enviarlo por WhatsApp.</p>
+      </div>
+    </section>
+
+    <section class="pb-5">
+      <div class="container">
+        <div class="catalogo-filtros" aria-label="Filtrar pupusas">
+          <button type="button" class="filtro-btn is-active" data-filter="Todas" aria-pressed="true">Todas</button>
+          <button type="button" class="filtro-btn" data-filter="Especiales" aria-pressed="false">Especiales $1.00</button>
+          <button type="button" class="filtro-btn" data-filter="Tradicionales" aria-pressed="false">Tradicionales $0.75</button>
+        </div>
+        <div class="catalogo-skeleton" id="catalogoSkeleton" aria-hidden="true">
+          <div class="catalogo-skeleton-card"></div>
+          <div class="catalogo-skeleton-card"></div>
+          <div class="catalogo-skeleton-card"></div>
+        </div>
+        <div class="pupusa-grid" id="pupusaGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="cart-fab" id="cartFab" aria-label="Abrir carrito, 0 productos, total $0.00" aria-expanded="false" aria-controls="cartOverlay">
+    <span>Carrito · <span id="cartSubtotal">$0.00</span></span>
+    <span class="cart-count" id="cartCount">0</span>
+  </button>
+  <div id="cartLive" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="cart-overlay" id="cartOverlay" aria-hidden="true">
+    <aside class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+      <header class="cart-header">
+        <h2 id="cartTitle">Tu pedido</h2>
+        <button type="button" class="cart-close" id="cartClose" aria-label="Cerrar carrito">×</button>
+      </header>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-form">
+        <label for="orderName" class="fw-bold small">Nombre (opcional)</label>
+        <input type="text" id="orderName" placeholder="Tu nombre">
+        <label for="orderNotes" class="fw-bold small mt-2">Notas (opcional)</label>
+        <textarea id="orderNotes" rows="3" placeholder="Ej. con bastante curtido / para llevar"></textarea>
+      </div>
+      <div class="cart-total"><strong>Total a pagar</strong><strong id="cartTotal">$0.00</strong></div>
+      <button type="button" class="whatsapp-order-btn" id="whatsappOrder">Enviar pedido por WhatsApp</button>
+    </aside>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+  <footer class="container-fluid bg-dark text-light py-4 mt-5">
+    <div class="container d-flex flex-column flex-md-row justify-content-between gap-3">
+      <span>&copy; Happy Nutri</span>
+      <div class="legal-footer-links">
+        <a class="text-light" href="../legal/terminos/">Términos y Condiciones</a>
+        <a class="text-light" href="../legal/privacidad/">Política de Privacidad</a>
+        <a class="text-light js-manage-storage" href="#manage-cookies">Gestionar cookies / almacenamiento</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../js/privacy-storage.js" defer></script>
+  <script src="../js/a11y.js" defer></script>
+  <script src="restaurante.js" defer></script>
+</body>
+</html>

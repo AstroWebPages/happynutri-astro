@@ -1,4 +1,255 @@
 /********** Template CSS **********/
+@font-face {
+    font-family: "HappyInter";
+    src: url("../fonts/inter-400.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "HappyInter";
+    src: url("../fonts/inter-600.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "HappyRoboto";
+    src: url("../fonts/roboto-500.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "HappyRoboto";
+    src: url("../fonts/roboto-700.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+body,
+input,
+textarea,
+button {
+    font-family: "HappyInter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.nutri-title,
+.pupusa-name,
+.cart-header h2 {
+    font-family: "HappyRoboto", "HappyInter", system-ui, sans-serif;
+}
+
+.storage-banner {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    width: min(94%, 920px);
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 14px;
+    padding: 14px 20px;
+    background: rgba(27, 36, 66, .98);
+    box-shadow: 0 16px 44px rgba(23, 34, 77, .18);
+}
+
+.storage-banner[hidden] {
+    display: none;
+}
+
+.storage-banner p {
+    margin: 0;
+    max-width: 620px;
+    color: #fff;
+    font-size: .86rem;
+    line-height: 1.45;
+}
+
+.storage-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.storage-banner-actions a {
+    color: #dfead9;
+    font-size: .82rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.storage-accept {
+    min-height: 40px;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 20px;
+    color: #fff;
+    background: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.legal-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+}
+
+.legal-footer-links a {
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.legal-footer-links a:hover {
+    color: var(--primary) !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.copyright .row {
+    align-items: center;
+}
+
+body.storage-banner-visible .back-to-top {
+    bottom: 90px !important;
+}
+
+@media (max-width: 575.98px) {
+    .storage-banner {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .storage-banner-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+.skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 10000;
+    transform: translateY(-160%);
+    border-radius: 999px;
+    padding: 10px 16px;
+    color: #fff;
+    background: var(--primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    transform: translateY(0);
+}
+
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+    outline: 3px solid #519f4c;
+    outline-offset: 3px;
+}
+
+.critical-skeleton {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: grid;
+    place-items: start center;
+    padding: 112px 18px 20px;
+    background: #f8faf7;
+    transition: opacity .28s ease, visibility .28s;
+}
+
+.critical-skeleton::before {
+    content: "";
+    width: min(720px, 100%);
+    height: 180px;
+    border-radius: 22px;
+    background: linear-gradient(90deg, #edf1ea 25%, #f7faf4 50%, #edf1ea 75%);
+    background-size: 200% 100%;
+    animation: happyShimmer 1.25s linear infinite;
+}
+
+body.is-loaded .critical-skeleton {
+    visibility: hidden;
+    opacity: 0;
+}
+
+@keyframes happyShimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+
+.catalogo-skeleton {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.catalogo-skeleton-card {
+    min-height: 520px;
+    border-radius: 22px;
+    background: linear-gradient(90deg, #edf1ea 25%, #f7faf4 50%, #edf1ea 75%);
+    background-size: 200% 100%;
+    animation: happyShimmer 1.25s linear infinite;
+}
+
+.catalogo-skeleton-card[hidden],
+body.is-loaded .catalogo-skeleton {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    .catalogo-skeleton {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .catalogo-skeleton {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+
+    .pupusa-card,
+    .fire-clone,
+    .flight-spark,
+    .flight-flame {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
 :root {
     --primary: #519f4c;
     --secondary: #f3a287;
